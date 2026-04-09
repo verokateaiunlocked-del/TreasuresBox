@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assorted Treasures - Akak</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; transition: background-color 0.3s ease; }
+        .dark { background-color: #0f172a; color: #f8fafc; }
+        .glass { backdrop-filter: blur(12px); background-color: rgba(255, 255, 255, 0.8); }
+        .dark .glass { background-color: rgba(15, 23, 42, 0.8); }
+        .product-card:hover img { transform: scale(1.05); }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Constants ---
+        const WHATSAPP_NUMBER = "237XXXXXXXXX"; // Replace with actual number
+        const ADMIN_PASSWORD = "admin"; 
+        
+        const INITIAL_PRODUCTS = [
+            { id: '1', name: 'Premium Watch', price: 25000, category: 'Accessories', stock: 10, description: 'Elegant timepiece for all occasions.', image: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=500' },
+            { id: '2', name: 'Wireless Earbuds', price: 15000, category: 'Electronics', stock: 3, description: 'High-quality sound with noise cancellation.', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500' },
+            { id: '3', name: 'Leather Bag', price: 30000, category: 'Fashion', stock: 0, description: 'Genuine leather handcrafted bag.', image: 'https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=500' },
+        ];
+
+        const translations = {
+            en: {
+                nav: { home: 'Home', products: 'Products', how: 'How It Works', feedback: 'Feedback' },
+                hero: { title: 'Assorted Treasures in Akak', sub: 'Quality products delivered to your doorstep in Cameroon.', cta: 'Shop Now' },
+                cart: { title: 'Your Cart', empty: 'Cart is empty', checkout: 'Order via WhatsApp' },
+                admin: { title: 'Admin Dashboard', login: 'Login' }
+            },
+            fr: {
+                nav: { home: 'Accueil', products: 'Produits', how: 'Comment ça marche', feedback: 'Avis' },
+                hero: { title: 'Trésors Assortis à Akak', sub: 'Produits de qualité livrés à votre porte au Cameroun.', cta: 'Acheter' },
+                cart: { title: 'Votre Panier', empty: 'Le panier est vide', checkout: 'Commander via WhatsApp' },
+                admin: { title: 'Tableau de Bord', login: 'Connexion' }
+            }
+        };
+
+        // --- Main App Component ---
+        function App() {
+            const [lang, setLang] = useState('en');
+            const [isDark, setIsDark] = useState(false);
+            const [products, setProducts] = useState(INITIAL_PRODUCTS);
+            const [cart, setCart] = useState([]);
+            const [isAdmin, setIsAdmin] = useState(false);
+            const [search, setSearch] = useState('');
+            const [isCartOpen, setIsCartOpen] = useState(false);
+
+            const t = translations[lang];
+
+            useEffect(() => {
+                document.documentElement.classList.toggle('dark', isDark);
+            }, [isDark]);
+
+            const addToCart = (p) => {
+                if(p.stock <= 0) return alert("Out of stock!");
+                setCart(prev => {
+                    const exists = prev.find(i => i.id === p.id);
+                    if(exists) return prev.map(i => i.id === p.id ? {...i, qty: i.qty + 1} : i);
+                    return [...prev, {...p, qty: 1}];
+                });
+            };
+
+            const cartTotal = cart.reduce((acc, item) => acc + (item.price * item.qty), 0);
+
+            const sendWhatsApp = () => {
+                const text = cart.map(i => `${i.name} x${i.qty}`).join('\n');
+                const msg = `Hello! I want to order:\n${text}\nTotal: ${cartTotal} FCFA`;
+                window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`);
+            };
+
+            return (
+                <div className={`min-h-screen ${isDark ? 'dark text-white' : 'bg-gray-50 text-gray-900'}`}>
+                    {/* Navigation */}
+                    <nav className="sticky top-0 z-50 glass border-b px-6 py-4 flex justify-between items-center">
+                        <div className="text-xl font-bold tracking-tighter flex items-center gap-2">
+                            <i data-lucide="package" className="text-blue-600"></i>
+                            AKAK TREASURES
+                        </div>
+                        <div className="flex items-center gap-4">
+                            <button onClick={() => setLang(lang === 'en' ? 'fr' : 'en')} className="p-2 hover:bg-gray-200 rounded-full dark:hover:bg-gray-800">
+                                <i data-lucide="globe" className="w-5 h-5"></i>
+                            </button>
+                            <button onClick={() => setIsDark(!isDark)} className="p-2 hover:bg-gray-200 rounded-full dark:hover:bg-gray-800">
+                                <i data-lucide={isDark ? "sun" : "moon"} className="w-5 h-5"></i>
+                            </button>
+                            <button onClick={() => setIsCartOpen(true)} className="relative p-2 bg-blue-600 text-white rounded-lg">
+                                <i data-lucide="shopping-cart" className="w-5 h-5"></i>
+                                {cart.length > 0 && <span className="absolute -top-2 -right-2 bg-red-500 text-xs px-1.5 rounded-full">{cart.length}</span>}
+                            </button>
+                        </div>
+                    </nav>
+
+                    {/* Hero Section */}
+                    <header className="relative h-[60vh] flex items-center justify-center text-center px-4 bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
+                        <div>
+                            <h1 className="text-4xl md:text-6xl font-bold mb-4">{t.hero.title}</h1>
+                            <p className="text-lg opacity-90 mb-8 max-w-xl mx-auto">{t.hero.sub}</p>
+                            <a href="#products" className="bg-white text-blue-600 px-8 py-3 rounded-full font-bold hover:shadow-lg transition">{t.hero.cta}</a>
+                        </div>
+                    </header>
+
+                    {/* Product Grid */}
+                    <main id="products" className="container mx-auto py-16 px-6">
+                        <div className="flex justify-between items-center mb-10">
+                            <h2 className="text-3xl font-bold">Our Products</h2>
+                            <input 
+                                type="text" 
+                                placeholder="Search..." 
+                                className="border rounded-lg px-4 py-2 dark:bg-gray-800"
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {products.filter(p => p.name.toLowerCase().includes(search.toLowerCase())).map(product => (
+                                <div key={product.id} className="product-card bg-white dark:bg-gray-900 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition border border-transparent hover:border-blue-500">
+                                    <div className="h-64 overflow-hidden relative">
+                                        <img src={product.image} className="w-full h-full object-cover transition duration-500" alt={product.name} />
+                                        {product.stock <= 0 && <div className="absolute inset-0 bg-black/50 flex items-center justify-center font-bold text-white">OUT OF STOCK</div>}
+                                    </div>
+                                    <div className="p-6">
+                                        <span className="text-xs text-blue-600 font-bold uppercase">{product.category}</span>
+                                        <h3 className="text-xl font-bold mt-1">{product.name}</h3>
+                                        <p className="text-gray-500 text-sm mt-2 line-clamp-2">{product.description}</p>
+                                        <div className="flex justify-between items-center mt-6">
+                                            <span className="text-2xl font-bold">{product.price.toLocaleString()} FCFA</span>
+                                            <button 
+                                                onClick={() => addToCart(product)}
+                                                disabled={product.stock <= 0}
+                                                className="bg-gray-900 dark:bg-blue-600 text-white p-3 rounded-lg disabled:opacity-50"
+                                            >
+                                                <i data-lucide="plus" className="w-5 h-5"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </main>
+
+                    {/* Shopping Cart Drawer */}
+                    {isCartOpen && (
+                        <div className="fixed inset-0 z-[100] flex justify-end">
+                            <div className="absolute inset-0 bg-black/40" onClick={() => setIsCartOpen(false)}></div>
+                            <div className="relative w-full max-w-md bg-white dark:bg-gray-900 h-full p-6 shadow-2xl flex flex-col">
+                                <div className="flex justify-between items-center mb-8">
+                                    <h2 className="text-2xl font-bold">{t.cart.title}</h2>
+                                    <button onClick={() => setIsCartOpen(false)}><i data-lucide="x"></i></button>
+                                </div>
+                                <div className="flex-grow overflow-y-auto">
+                                    {cart.length === 0 ? <p className="text-center text-gray-500 mt-10">{t.cart.empty}</p> : 
+                                        cart.map(item => (
+                                            <div key={item.id} className="flex gap-4 mb-4 border-b pb-4">
+                                                <img src={item.image} className="w-20 h-20 object-cover rounded-lg" />
+                                                <div className="flex-grow">
+                                                    <h4 className="font-bold">{item.name}</h4>
+                                                    <p className="text-sm text-gray-500">{item.price} FCFA x {item.qty}</p>
+                                                </div>
+                                                <button onClick={() => setCart(cart.filter(i => i.id !== item.id))} className="text-red-500">
+                                                    <i data-lucide="trash-2" className="w-4 h-4"></i>
+                                                </button>
+                                            </div>
+                                        ))
+                                    }
+                                </div>
+                                <div className="mt-auto pt-6 border-t">
+                                    <div className="flex justify-between text-xl font-bold mb-4">
+                                        <span>Total:</span>
+                                        <span>{cartTotal.toLocaleString()} FCFA</span>
+                                    </div>
+                                    <button 
+                                        onClick={sendWhatsApp}
+                                        className="w-full bg-green-600 text-white py-4 rounded-xl font-bold flex items-center justify-center gap-2"
+                                    >
+                                        <i data-lucide="message-circle"></i> {t.cart.checkout}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+
+        // Initialize Icons after React render
+        setTimeout(() => lucide.createIcons(), 500);
+    </script>
+</body>
+</html>
